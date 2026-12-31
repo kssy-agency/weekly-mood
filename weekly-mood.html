@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon humeur de la semaine</title>
+<meta name="claude:search" content="Suivi d'humeur hebdomadaire. On clique sur un jour et on choisit un petit visage pastel qui décrit son état. Widget doux, compact, pensé pour une page Notion (mood tracker).">
+<style>
+:root{--accent:#c3d3c0;--title:#4c4c4c;--label:#a8917d;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--title);font:14px system-ui,-apple-system,sans-serif;text-align:center;padding:16px 8px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid #7f9a7a;outline-offset:2px}
+header{display:flex;justify-content:center;align-items:center;gap:10px}
+h1{font-size:18px;margin:0}
+header button{font-size:20px;color:var(--label);width:28px}
+header button:disabled{opacity:.25;cursor:default}
+#range{font-size:12px;color:var(--label);margin:2px 0 12px}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,52px));gap:8px;justify-content:center}
+.d span{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--label);margin-bottom:5px}
+.c{display:block;width:100%;aspect-ratio:1;border-radius:50%;border:1.5px dashed var(--accent);padding:2px}
+.d.has .c{border-color:transparent;padding:0}
+.d.today .c{box-shadow:0 0 0 4px #c3d3c055}
+.d:disabled{opacity:.35;cursor:default}
+svg{display:block;width:100%;height:100%}
+#picker{display:none;margin:14px auto 0;max-width:420px;border:1px solid var(--accent);border-radius:16px;padding:12px}
+#picker.open{display:block}
+#q{margin:0 0 10px;font-weight:600}
+#moods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#moods button{font-size:11px}
+#moods svg{width:44px;height:44px;margin:0 auto 2px}
+#clear{margin-top:10px;font-size:12px;color:var(--label);text-decoration:underline}
+#gear{margin-top:14px;font-size:12px;color:var(--label)}
+#opts{display:none;margin:10px auto 0;max-width:420px;text-align:left;border:1px solid var(--accent);border-radius:16px;padding:12px}
+#opts.open{display:block}
+#opts label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+body.bordered{border:1.5px solid var(--accent);border-radius:16px;margin:6px}
+body.compact #week{grid-template-columns:repeat(7,minmax(0,36px));gap:5px}
+body.compact h1{font-size:15px}
+body.compact{padding:8px 4px}
+.emoji{display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
+#moods .emoji{height:44px;font-size:30px}
+.nolabels .d>span{display:none}
+.notitle h1{display:none}
+</style>
+</head>
+<body>
+<header>
+  <button id="prev" aria-label="Semaine précédente">‹</button>
+  <h1>Mon humeur</h1>
+  <button id="next" aria-label="Semaine suivante">›</button>
+</header>
+<div id="range"></div>
+<div id="week"></div>
+<div id="picker">
+  <p id="q"></p>
+  <div id="moods"></div>
+  <button id="clear">Effacer ce jour</button>
+</div>
+<button id="gear" aria-expanded="false">⚙︎ Personnaliser</button>
+<div id="opts">
+  <label>Titre <input id="title" type="text" maxlength="40"></label>
+  <label>La semaine commence <select id="first"><option value="1">lundi</option><option value="0">dimanche</option></select></label>
+  <label>Style <select id="style"><option value="faces">Petits visages</option><option value="emoji">Emoji</option></select></label>
+  <label>Afficher le titre <input id="showTitle" type="checkbox"></label>
+  <label>Afficher les jours <input id="showDays" type="checkbox"></label>
+  <label>Bordure <input id="border" type="checkbox"></label>
+  <label>Mode compact <input id="compact" type="checkbox"></label>
+  <label>Couleur des cercles <input id="accent" type="color"></label>
+  <label>Couleur du titre <input id="tcol" type="color"></label>
+  <label>Couleur des jours <input id="lcol" type="color"></label>
+  <label>Couleur du fond <input id="bg" type="color"></label>
+</div>
+<script>
+const P='fill="none" stroke="#4c4c4c" stroke-width="2.2" stroke-linecap="round"';
+const dots='<circle cx="15" cy="19" r="2.2" fill="#4c4c4c"/><circle cx="29" cy="19" r="2.2" fill="#4c4c4c"/>';
+const shut='<path d="M11 19q4 4 8 0M25 19q4 4 8 0" '+P+'/>';
+const happy='<path d="M11 20q4-5 8 0M25 20q4-5 8 0" '+P+'/>';
+const m=d=>'<path d="'+d+'" '+P+'/>';
+const MOODS=[
+ ['joyeuse','Joyeuse','#f7d98b',happy+'<path d="M13 27q9 12 18 0z" fill="#4c4c4c"/>'],
+ ['sereine','Sereine','#c3d3c0',shut+m('M16 29q6 5 12 0')],
+ ['fiere','Fière','#f4c2a1',happy+m('M15 28q7 7 14 0')+'<path d="M35 3l2 5 5 1-4 3 1 5-4-3-5 2 2-5-3-4h5z" fill="#d9a441"/>'],
+ ['motivee','Motivée','#f2a98f',dots+m('M11 13l8 2M33 13l-8 2M15 28q7 8 14 0')],
+ ['aimee','Aimée','#f3c3cf','<path d="M15 23l-5-5c-2-4 3-6 5-2 2-4 7-2 5 2zM29 23l-5-5c-2-4 3-6 5-2 2-4 7-2 5 2z" fill="#b9566b"/>'+m('M15 29q7 6 14 0')],
+ ['neutre','Neutre','#e9dcd1',dots+m('M16 30h12')],
+ ['fatiguee','Fatiguée','#d6d0e8',shut+'<ellipse cx="22" cy="31" rx="3.5" ry="4" fill="#4c4c4c"/>'+m('M33 4h6l-6 6h6')],
+ ['anxieuse','Anxieuse','#f6e3b4',dots+m('M11 14l8-3M33 14l-8-3M13 31q3-4 6 0t6 0t6 0')],
+ ['debordee','Débordée','#e8b4a6',m('M12 16l6 6M18 16l-6 6M26 16l6 6M32 16l-6 6M14 32q8-6 16 0')],
+ ['triste','Triste','#b9d0e3',dots+m('M15 32q7-7 14 0')+'<path d="M14 23q-5 8 0 9t0-9z" fill="#5d8fb8"/>'],
+ ['colere','En colère','#e99a8d',dots+m('M10 12l10 5M34 12l-10 5M16 32q6-4 12 0')],
+ ['perdue','Perdue','#cfd5d9',dots+m('M25 12q4-4 9-1M16 31l12-3')]
+];
+const EMOJI={joyeuse:'😄',sereine:'😌',fiere:'🤩',motivee:'💪',aimee:'🥰',neutre:'😐',fatiguee:'😴',anxieuse:'😟',debordee:'😵‍💫',triste:'😢',colere:'😠',perdue:'🤔'};
+const face=([id,,c,f])=>cfg.style==='emoji'?'<div class="emoji" aria-hidden="true">'+EMOJI[id]+'</div>':'<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 1C36 1 43 9 43 23S35 43 22 43 1 37 1 22 9 1 22 1z" fill="'+c+'"/>'+f+'</svg>';
+const $=id=>document.getElementById(id);
+const KEY='kssy-humeur';
+let data={},memoryOnly=false;
+const DEF={title:'Mon humeur',first:'1',style:'faces',showTitle:true,showDays:true,border:false,compact:false,accent:'#c3d3c0',tcol:'#4c4c4c',lcol:'#a8917d',bg:'#ffffff'};
+let cfg={...DEF};
+try{cfg={...DEF,...JSON.parse(localStorage.getItem('kssy-humeur-cfg'))}}catch(e){}
+try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){memoryOnly=true}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){memoryOnly=true}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let offset=0,selected=null;
+function render(){
+  const now=new Date();
+  const start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()-cfg.first+7)%7+offset*7);
+  const days=[...Array(7)].map((_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i));
+  const fmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  $('range').textContent=fmt(days[0])+' – '+fmt(days[6])+(memoryOnly?' · non enregistré':'');
+  $('next').disabled=offset>=0;
+  $('week').replaceChildren(...days.map((d,i)=>{
+    const k=iso(d),mood=MOODS.find(x=>x[0]===data[k]),b=document.createElement('button');
+    b.className='d'+(mood?' has':'')+(k===iso(now)?' today':'');
+    b.disabled=k>iso(now);
+    const name=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][d.getDay()];
+    b.setAttribute('aria-label',name+' '+fmt(d)+(mood?' : '+mood[1]:''));
+    b.title=mood?mood[1]:'';
+    b.innerHTML='<span>'+name+'</span><div class="c">'+(mood?face(mood):'')+'</div>';
+    b.onclick=()=>{selected=selected===k?null:k;
+      $('q').textContent='Comment tu te sens, '+d.toLocaleDateString('fr-FR',{weekday:'long'})+' ?';
+      $('picker').classList.toggle('open',!!selected)};
+    return b;
+  }));
+}
+function pick(v){
+  if(v)data[selected]=v;else delete data[selected];
+  save();selected=null;$('picker').classList.remove('open');render();
+}
+function fillMoods(){$('moods').replaceChildren(...MOODS.map(x=>{
+  const b=document.createElement('button');b.innerHTML=face(x)+x[1];b.onclick=()=>pick(x[0]);return b;
+}))}
+function apply(){
+  const r=document.documentElement.style;
+  [['accent','--accent'],['tcol','--title'],['lcol','--label'],['bg','--bg']].forEach(([k,v])=>r.setProperty(v,cfg[k]));
+  const c=document.body.classList;
+  c.toggle('bordered',cfg.border);c.toggle('compact',cfg.compact);c.toggle('nolabels',!cfg.showDays);c.toggle('notitle',!cfg.showTitle);
+  document.querySelector('h1').textContent=cfg.title;
+  fillMoods();render();
+}
+Object.keys(DEF).forEach(k=>{
+  const el=$(k),box=el.type==='checkbox';
+  el[box?'checked':'value']=cfg[k];
+  el.oninput=()=>{cfg[k]=box?el.checked:el.value;try{localStorage.setItem('kssy-humeur-cfg',JSON.stringify(cfg))}catch(e){}apply()};
+});
+$('gear').onclick=()=>$('gear').setAttribute('aria-expanded',$('opts').classList.toggle('open'));
+$('clear').onclick=()=>pick(null);
+const move=n=>{offset+=n;selected=null;$('picker').classList.remove('open');render()};
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+apply();
+</script>
+</body>
+</html>
