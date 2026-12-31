@@ -40,8 +40,6 @@ body.bordered{border:1.5px solid var(--accent);border-radius:16px;margin:6px}
 body.compact #week{grid-template-columns:repeat(7,minmax(0,36px));gap:5px}
 body.compact h1{font-size:15px}
 body.compact{padding:8px 4px}
-.emoji{display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
-#moods .emoji{height:36px;font-size:26px}
 .nolabels .d>span{display:none}
 .notitle h1{display:none}
 </style>
@@ -97,12 +95,13 @@ const MOODS=[
  ['reconnaissante','Gratitude','#ffe2d4',shut+m('M16 27q6 5 12 0')+'<path d="M22 40l-5-5c-2-4 3-6 5-2 2-4 7-2 5 2z" fill="#D7A18F"/>'],
  ['soulagee','Ouf !','#E9DCD1',shut+'<circle cx="21" cy="30" r="3" fill="none" stroke="#4C4C4C" stroke-width="2.2"/>'+m('M29 30h9M28 35l7 2')],
  ['agacee','Agacée','#A6A29E','<circle cx="15" cy="19" r="5" fill="#F7F4EF"/><circle cx="29" cy="19" r="5" fill="#F7F4EF"/><circle cx="15" cy="16.5" r="2.2" fill="#4C4C4C"/><circle cx="29" cy="16.5" r="2.2" fill="#4C4C4C"/>'+m('M16 32l12-2')],
+ ['festive','Festive','#ffe2d4',happy+'<path d="M15 27q7 10 14 0z" fill="#4C4C4C"/><path d="M28 9L40 1l-1 15z" fill="#D7A18F"/><circle cx="40" cy="1.5" r="2.5" fill="#C3D3C0"/><circle cx="6" cy="10" r="2" fill="#D7A18F"/><circle cx="11" cy="5" r="1.6" fill="#A6A29E"/><circle cx="5" cy="30" r="1.6" fill="#C3D3C0"/>'],
  ['triste','Triste','#A6A29E',dots+m('M15 32q7-7 14 0')+'<path d="M14 23q-5 8 0 9t0-9z" fill="#F7F4EF"/>'],
  ['colere','En colère','#D7A18F',dots+m('M10 12l10 5M34 12l-10 5M16 32q6-4 12 0')],
  ['perdue','Perdue','#E9DCD1',dots+m('M25 12q4-4 9-1M16 31l12-3')]
 ];
-const EMOJI={joyeuse:'😊',sereine:'😌',fiere:'🤩',motivee:'🚀',aimee:'🥰',neutre:'😐',fatiguee:'🥱',anxieuse:'😰',debordee:'🫠',malade:'🤒',sportive:'💪',reconnaissante:'🫶🏻',soulagee:'😮‍💨',agacee:'🙄',triste:'😢',colere:'😡',perdue:'🤔'};
-const face=([id,,c,f])=>cfg.style==='emoji'?'<div class="emoji" aria-hidden="true">'+EMOJI[id]+'</div>':'<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 1C36 1 43 9 43 23S35 43 22 43 1 37 1 22 9 1 22 1z" fill="'+c+'"/>'+f+'</svg>';
+const EMOJI={joyeuse:'😊',sereine:'😌',fiere:'🤩',motivee:'🚀',aimee:'🥰',neutre:'😐',fatiguee:'🥱',anxieuse:'😰',debordee:'🫠',malade:'🤒',sportive:'💪',reconnaissante:'🫶🏻',soulagee:'😮‍💨',agacee:'🙄',festive:'🥳',triste:'😢',colere:'😡',perdue:'🤔'};
+const face=([id,,c,f])=>cfg.style==='emoji'?'<svg viewBox="0 0 44 44" aria-hidden="true" style="overflow:visible"><text x="22" y="22" text-anchor="middle" dominant-baseline="central" font-size="38">'+EMOJI[id]+'</text></svg>':'<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 1C36 1 43 9 43 23S35 43 22 43 1 37 1 22 9 1 22 1z" fill="'+c+'"/>'+f+'</svg>';
 const $=id=>document.getElementById(id);
 const KEY='kssy-humeur';
 let data={},memoryOnly=false;
