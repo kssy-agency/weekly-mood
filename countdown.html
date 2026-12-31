@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compte à rebours</title>
+<meta name="claude:search" content="Widget compte à rebours (countdown) : jours, heures et minutes avant une date choisie. Chaque lien peut garder son propre compte à rebours. Couleurs et police personnalisables, fait pour une page Notion.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#ffffff;--card:#f7f4ef;--txt:#4c4c4c;--num:#4c4c4c;--tile:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,sans-serif;text-align:center;padding:16px 8px}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+body.f-elegante,body.f-elegante button,body.f-elegante input,body.f-elegante select{font-family:'Cormorant Garamond',Georgia,serif;font-size-adjust:.44}
+body.f-manuscrite,body.f-manuscrite button,body.f-manuscrite input,body.f-manuscrite select{font-family:'Caveat',cursive;font-size-adjust:.43}
+#card{max-width:370px;margin:0 auto;padding:18px 14px;border-radius:20px;background:var(--card);box-shadow:0 1px 2px #4c4c4c1f,0 6px 16px #4c4c4c1f}
+body.flat #card{background:none;box-shadow:none}
+h1{font-size:18px;margin:0}
+#date{font-size:12px;opacity:.65;font-style:italic;margin-top:4px}
+#tiles{display:flex;gap:8px;justify-content:center;margin-top:14px}
+#tiles div{flex:1;max-width:96px;background:var(--tile);border-radius:14px;padding:10px 4px;box-shadow:0 1px 3px #4c4c4c1a}
+#tiles b{display:block;font-size:30px;font-weight:600;color:var(--num);font-variant-numeric:tabular-nums}
+#tiles span{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.6}
+#msg{margin-top:12px}
+#msg:empty{display:none}
+#gear{margin-top:14px;font-size:12px}
+#panel{display:none;margin-top:10px}
+#panel.open{display:block}
+#panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+#panel label input[type=text]{flex:1;min-width:0;max-width:220px}
+</style>
+</head>
+<body>
+<div id="card">
+<h1 id="title"></h1>
+<div id="date"></div>
+<div id="tiles"></div>
+<div id="msg"></div>
+</div>
+<button id="gear" aria-expanded="false">⚙︎ Personnaliser</button>
+<div id="panel"></div>
+<script>
+const DEF={name:'Mon compte à rebours',emoji:'⏳',date:'',time:'00:00',font:'actuelle',card:'#f7f4ef',tile:'#ffffff',num:'#4c4c4c',txt:'#4c4c4c',bg:'#ffffff',relief:true};
+const ID=(new URLSearchParams(location.search).get('n')||'').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40);
+const KEY='kssy-countdown'+(ID?'-'+ID:'');
+let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const $=i=>document.getElementById(i);
+const el=(t,p={})=>Object.assign(document.createElement(t),p);
+const tick=()=>{
+  const target=cfg.date?new Date(cfg.date+'T'+(cfg.time||'00:00')):null;
+  $('date').textContent=target?target.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+  const left=target?Math.max(0,target-new Date()):0;
+  const v=target?[Math.floor(left/864e5),Math.floor(left/36e5)%24,Math.floor(left/6e4)%60]:['–','–','–'];
+  $('tiles').replaceChildren(...['jours','heures','minutes'].map((n,i)=>{const d=el('div');d.append(el('b',{textContent:v[i]}),el('span',{textContent:n}));return d}));
+  $('msg').textContent=!target?'Choisis ta date dans Personnaliser':left?'':'C’est le grand jour ✨';
+};
+const paint=()=>{
+  const r=document.documentElement.style;
+  ['card','tile','num','txt','bg'].forEach(k=>r.setProperty('--'+k,cfg[k]));
+  document.body.className='f-'+cfg.font+(cfg.relief?'':' flat');
+  $('title').textContent=(cfg.emoji?cfg.emoji+' ':'')+cfg.name;tick();
+};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}paint()};
+const row=(t,c)=>{const l=el('label');l.append(t,c);return l};
+const input=(k,type)=>{const i=el('input',{type});if(type==='checkbox')i.checked=cfg[k];else i.value=cfg[k];i.oninput=()=>{cfg[k]=type==='checkbox'?i.checked:i.value;keep()};return i};
+const build=()=>{
+  const s=el('select');[['actuelle','Actuelle'],['elegante','Élégante'],['manuscrite','Manuscrite']].forEach(([v,n])=>s.add(new Option(n,v,false,v===cfg.font)));
+  s.onchange=()=>{cfg.font=s.value;keep()};
+  const reset=el('button',{className:'add',textContent:'Revenir aux couleurs de la charte'});
+  reset.onclick=()=>{['card','tile','num','txt','bg','relief'].forEach(k=>cfg[k]=DEF[k]);keep();build()};
+  $('panel').replaceChildren(row('Titre',input('name','text')),row('Emoji',input('emoji','text')),row('Date',input('date','date')),row('Heure',input('time','time')),row('Police',s),el('hr'),
+    row('Chiffres',input('num','color')),row('Texte',input('txt','color')),row('Cases',input('tile','color')),row('Carte',input('card','color')),row('Fond',input('bg','color')),row('Effet en relief',input('relief','checkbox')),reset);
+};
+$('gear').onclick=()=>$('gear').setAttribute('aria-expanded',$('panel').classList.toggle('open'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+build();paint();setInterval(tick,1000);
+</script>
+<style id="soft-panel">
+:is(#opts,#panel){background:#F7F4EF;border:0!important;border-radius:22px;padding:16px 18px;max-width:440px;margin-left:auto;margin-right:auto;box-shadow:0 6px 20px #4c4c4c14;text-align:left}
+:is(#opts,#panel) *{outline-color:#D7A18F}
+:is(#opts,#panel) :is(input:not([type=color]):not([type=checkbox]),select){-webkit-appearance:none;appearance:none;border:0;border-radius:12px;background-color:#fff;color:#4C4C4C;padding:7px 12px;min-height:32px;box-shadow:0 1px 3px #4c4c4c14}
+:is(#opts,#panel) select{padding-right:30px!important;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23A6A29E' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+:is(#opts,#panel) input[type=color]{-webkit-appearance:none;appearance:none;width:28px!important;height:28px!important;flex:none;padding:0;border:0;border-radius:50%;overflow:hidden;background:none;cursor:pointer;box-shadow:0 0 0 3px #fff,0 2px 6px #4c4c4c33;margin:0 3px}
+:is(#opts,#panel) input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+:is(#opts,#panel) input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+:is(#opts,#panel) input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+:is(#opts,#panel) input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border:0;border-radius:11px;background:#d9d4ce;cursor:pointer;transition:background .2s;vertical-align:middle}
+:is(#opts,#panel) input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+:is(#opts,#panel) input[type=checkbox]:checked{background:#C3D3C0}
+:is(#opts,#panel) input[type=checkbox]:checked::after{left:18px}
+:is(#opts,#panel) hr{border:0;height:1px;background:#E9DCD1;margin:14px 0}
+:is(#opts,#panel) label{min-height:38px}
+:is(#opts,#panel) .add,:is(#opts,#panel) button[id*=reset]{display:inline-block;text-decoration:none;background:#fff;border:0;border-radius:999px;padding:6px 14px;margin:6px 6px 0 0;font-size:12px;box-shadow:0 1px 3px #4c4c4c1f}
+</style>
+</body>
+</html>

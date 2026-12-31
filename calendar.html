@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>window.NS=(n=>n?'-'+n:'')((new URLSearchParams(location.search).get('n')||'').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40))</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon calendrier</title>
+<meta name="claude:search" content="Widget calendrier mensuel pastel : le jour même est mis en valeur, on touche un jour pour y noter un mot avec un emoji. Couleurs et police personnalisables, fait pour une page Notion.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#ffffff;--card:#f7f4ef;--txt:#4c4c4c;--today:#c3d3c0;--dot:#d7a18f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,sans-serif;text-align:center;padding:16px 8px}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+body.f-elegante,body.f-elegante button,body.f-elegante input,body.f-elegante select{font-family:'Cormorant Garamond',Georgia,serif;font-size-adjust:.44}
+body.f-manuscrite,body.f-manuscrite button,body.f-manuscrite input,body.f-manuscrite select{font-family:'Caveat',cursive;font-size-adjust:.43}
+#card{max-width:370px;margin:0 auto;padding:14px 12px;border-radius:20px;background:var(--card);box-shadow:0 1px 2px #4c4c4c1f,0 6px 16px #4c4c4c1f}
+body.flat #card{background:none;box-shadow:none}
+header{display:flex;justify-content:center;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #4c4c4c1a}
+header h1{font-size:18px;margin:0;min-width:170px}
+header h1::first-letter{text-transform:uppercase}
+header button{font-size:20px;width:28px}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.wd{font-size:10px;font-weight:600;text-transform:uppercase;opacity:.55;padding:2px 0}
+.day{aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;position:relative}
+.day:hover{background:#4c4c4c0d}
+.day.today{background:var(--today);font-weight:700}
+.day small{position:absolute;bottom:2px;font-size:10px;line-height:1}
+.day small.dot{width:5px;height:5px;border-radius:50%;background:var(--dot);bottom:5px}
+#notes{text-align:left;margin:8px 6px 0;font-size:13px}
+#notes:empty{display:none}
+#notes div{padding:3px 0}
+#gear{margin-top:14px;font-size:12px}
+#panel{display:none;margin-top:10px}
+#panel.open{display:block}
+#panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+#pop{position:fixed;inset:0;background:#4c4c4c33;display:none;align-items:center;justify-content:center;padding:10px}
+#pop.open{display:flex}
+#sheet{width:100%;max-width:300px;background:#fff;border-radius:18px;padding:14px;box-shadow:0 10px 30px #4c4c4c33}
+#sheet .in{display:flex;gap:8px;margin:10px 0}
+#sheet input{border:0;border-radius:12px;background:#f7f4ef;padding:8px 10px;min-width:0}
+#emo{width:52px;text-align:center}
+#note{flex:1}
+#sheet button{border-radius:999px;padding:6px 14px;font-size:13px}
+#ok{background:var(--today)}
+</style>
+</head>
+<body>
+<div id="card">
+<header><button id="prev" aria-label="Mois précédent">‹</button><h1 id="month"></h1><button id="next" aria-label="Mois suivant">›</button></header>
+<div id="grid"></div>
+<div id="notes"></div>
+</div>
+<button id="gear" aria-expanded="false">⚙︎ Personnaliser</button>
+<div id="panel"></div>
+<div id="pop"><form id="sheet" role="dialog" aria-labelledby="when">
+<strong id="when"></strong>
+<div class="in"><input id="emo" maxlength="8" placeholder="✨" aria-label="Emoji"><input id="note" maxlength="60" placeholder="Ma note" aria-label="Ma note"></div>
+<button id="ok" type="submit">Enregistrer</button> <button id="del" type="button">Effacer</button> <button id="cancel" type="button">Fermer</button>
+</form></div>
+<script>
+const DEF={font:'actuelle',first:'1',card:'#f7f4ef',txt:'#4c4c4c',today:'#c3d3c0',dot:'#d7a18f',bg:'#ffffff',relief:true};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cfg={...DEF,...load('kssy-cal-cfg'+NS,{})},notes=load('kssy-cal'+NS,{}),off=0,sel='';
+const $=i=>document.getElementById(i);
+const el=(t,p={})=>Object.assign(document.createElement(t),p);
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const render=()=>{
+  const now=new Date(),m=new Date(now.getFullYear(),now.getMonth()+off,1),first=+cfg.first;
+  $('month').textContent=m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  const cells=[...Array(7)].map((_,i)=>el('div',{className:'wd',textContent:['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][(first+i)%7]}));
+  for(let i=(m.getDay()-first+7)%7;i>0;i--)cells.push(el('span'));
+  const list=[];
+  for(let n=1;n<=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();n++){
+    const d=new Date(m.getFullYear(),m.getMonth(),n),k=key(d),v=notes[k];
+    const b=el('button',{type:'button',className:'day'+(k===key(now)?' today':''),textContent:n,ariaLabel:d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(v?' : '+v.t:'')});
+    if(v){b.append(el('small',v.e?{textContent:v.e}:{className:'dot'}));list.push(el('div',{textContent:(v.e||'•')+' '+n+' · '+v.t}))}
+    b.onclick=()=>{sel=k;$('when').textContent=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});$('emo').value=v?v.e:'';$('note').value=v?v.t:'';$('pop').classList.add('open');$('note').focus()};
+    cells.push(b);
+  }
+  $('grid').replaceChildren(...cells);$('notes').replaceChildren(...list);
+};
+const paint=()=>{
+  const r=document.documentElement.style;
+  ['card','txt','today','dot','bg'].forEach(k=>r.setProperty('--'+k,cfg[k]));
+  document.body.className='f-'+cfg.font+(cfg.relief?'':' flat');render();
+};
+const keep=()=>{save('kssy-cal-cfg'+NS,cfg);paint()};
+const close=()=>$('pop').classList.remove('open');
+$('sheet').onsubmit=e=>{e.preventDefault();const t=$('note').value.trim(),m=$('emo').value.trim();if(t||m)notes[sel]={t,e:m};else delete notes[sel];save('kssy-cal'+NS,notes);close();render()};
+$('del').onclick=()=>{delete notes[sel];save('kssy-cal'+NS,notes);close();render()};
+$('cancel').onclick=close;
+$('pop').onclick=e=>{if(e.target===$('pop'))close()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('prev').onclick=()=>{off--;render()};$('next').onclick=()=>{off++;render()};
+const row=(t,c)=>{const l=el('label');l.append(t,c);return l};
+const choice=(k,opts)=>{const s=el('select');opts.forEach(([v,n])=>s.add(new Option(n,v,false,v===cfg[k])));s.onchange=()=>{cfg[k]=s.value;keep()};return s};
+const input=(k,type)=>{const i=el('input',{type});if(type==='checkbox')i.checked=cfg[k];else i.value=cfg[k];i.oninput=()=>{cfg[k]=type==='checkbox'?i.checked:i.value;keep()};return i};
+const build=()=>{
+  const reset=el('button',{className:'add',textContent:'Revenir aux couleurs de la charte'});
+  reset.onclick=()=>{['card','txt','today','dot','bg','relief'].forEach(k=>cfg[k]=DEF[k]);keep();build()};
+  $('panel').replaceChildren(row('Police',choice('font',[['actuelle','Actuelle'],['elegante','Élégante'],['manuscrite','Manuscrite']])),
+    row('La semaine commence',choice('first',[['1','lundi'],['0','dimanche']])),el('hr'),
+    row('Texte',input('txt','color')),row('Aujourd’hui',input('today','color')),row('Point des notes',input('dot','color')),row('Carte',input('card','color')),row('Fond',input('bg','color')),row('Effet en relief',input('relief','checkbox')),reset);
+};
+$('gear').onclick=()=>$('gear').setAttribute('aria-expanded',$('panel').classList.toggle('open'));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+build();paint();
+</script>
+<style id="soft-panel">
+:is(#opts,#panel){background:#F7F4EF;border:0!important;border-radius:22px;padding:16px 18px;max-width:440px;margin-left:auto;margin-right:auto;box-shadow:0 6px 20px #4c4c4c14;text-align:left}
+:is(#opts,#panel) *{outline-color:#D7A18F}
+:is(#opts,#panel) :is(input:not([type=color]):not([type=checkbox]),select){-webkit-appearance:none;appearance:none;border:0;border-radius:12px;background-color:#fff;color:#4C4C4C;padding:7px 12px;min-height:32px;box-shadow:0 1px 3px #4c4c4c14}
+:is(#opts,#panel) select{padding-right:30px!important;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23A6A29E' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+:is(#opts,#panel) input[type=color]{-webkit-appearance:none;appearance:none;width:28px!important;height:28px!important;flex:none;padding:0;border:0;border-radius:50%;overflow:hidden;background:none;cursor:pointer;box-shadow:0 0 0 3px #fff,0 2px 6px #4c4c4c33;margin:0 3px}
+:is(#opts,#panel) input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+:is(#opts,#panel) input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+:is(#opts,#panel) input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+:is(#opts,#panel) input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border:0;border-radius:11px;background:#d9d4ce;cursor:pointer;transition:background .2s;vertical-align:middle}
+:is(#opts,#panel) input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+:is(#opts,#panel) input[type=checkbox]:checked{background:#C3D3C0}
+:is(#opts,#panel) input[type=checkbox]:checked::after{left:18px}
+:is(#opts,#panel) hr{border:0;height:1px;background:#E9DCD1;margin:14px 0}
+:is(#opts,#panel) label{min-height:38px}
+:is(#opts,#panel) .add,:is(#opts,#panel) button[id*=reset]{display:inline-block;text-decoration:none;background:#fff;border:0;border-radius:999px;padding:6px 14px;margin:6px 6px 0 0;font-size:12px;box-shadow:0 1px 3px #4c4c4c1f}
+</style>
+</body>
+</html>

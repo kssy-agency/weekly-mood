@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script>window.NS=(n=>n?'-'+n:'')((new URLSearchParams(location.search).get('n')||'').replace(/[^\p{L}\p{N}_-]/gu,'').slice(0,40))</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon mot de l'année</title>
+<meta name="claude:search" content="Widget « mot de l'année » : un mot mis en valeur dans une carte douce, avec une petite phrase facultative. Couleurs et police personnalisables, fait pour une page Notion (word of the year).">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">
+<style>
+:root{--bg:#ffffff;--card:#f7f4ef;--word:#75716d;--txt:#6a6663;--line:#c3d3c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,sans-serif;text-align:center;padding:16px 8px}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+#card{max-width:420px;margin:0 auto;padding:30px 22px 34px;border-radius:20px;background:var(--card);box-shadow:0 1px 2px #4c4c4c1f,0 6px 16px #4c4c4c1f}
+body.flat #card{background:none;box-shadow:none}
+#label{font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+#word{margin:18px 0 6px;font-weight:600;font-size:clamp(34px,13vw,60px);line-height:1.1;color:var(--word);overflow-wrap:anywhere}
+#pron{font-style:italic;margin:6px 0 22px;font-size:13px;color:#a6a29e}
+#pron:empty{display:none}
+#rule{width:40px;height:3px;border-radius:2px;background:var(--line);margin:0 auto}
+#phrase{margin:20px 0 0;line-height:1.5;font-style:italic;text-wrap:balance}
+#phrase:empty{display:none}
+.f-elegante{font-family:'Cormorant Garamond',Georgia,serif}
+.f-manuscrite{font-family:'Caveat',cursive}
+#gear{margin-top:14px;font-size:12px}
+#panel{display:none;margin-top:10px}
+#panel.open{display:block}
+#panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+#panel label input[type=text]{flex:1;min-width:0;max-width:230px}
+</style>
+</head>
+<body>
+<div id="card">
+<div id="label"></div>
+<div id="word"></div>
+<div id="pron"></div>
+<div id="rule"></div>
+<p id="phrase"></p>
+</div>
+<button id="gear" aria-expanded="false">⚙︎ Personnaliser</button>
+<div id="panel"></div>
+<script>
+const DEF={label:'Mon mot de l’année 2027',word:'Connexion',pron:'/kɔ.nɛk.sjɔ̃/ · nom féminin',phrase:'Me connecter à ce qui est vivant, me déconnecter du virtuel.',font:'elegante',card:'#f7f4ef',wordc:'#75716d',txt:'#6a6663',line:'#c3d3c0',bg:'#ffffff',relief:true};
+const KEY='kssy-word-cfg'+NS;
+let cfg={...DEF};try{Object.assign(cfg,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const $=i=>document.getElementById(i);
+const paint=()=>{
+  const r=document.documentElement.style;
+  [['--card','card'],['--word','wordc'],['--txt','txt'],['--line','line'],['--bg','bg']].forEach(([v,k])=>r.setProperty(v,cfg[k]));
+  $('label').textContent=cfg.label;$('word').textContent=cfg.word;$('pron').textContent=cfg.pron;$('phrase').textContent=cfg.phrase;
+  $('word').className='f-'+cfg.font;$('phrase').className='f-'+cfg.font;
+  $('phrase').style.fontSize=cfg.font==='actuelle'?'13px':'17px';
+  document.body.classList.toggle('flat',!cfg.relief);
+};
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}paint()};
+const row=(t,el)=>{const l=document.createElement('label');l.append(t,el);return l};
+const input=(k,type,ph)=>{const i=document.createElement('input');i.type=type;if(type==='checkbox')i.checked=cfg[k];else i.value=cfg[k];if(ph)i.placeholder=ph;i.oninput=()=>{cfg[k]=type==='checkbox'?i.checked:i.value;keep()};return i};
+const build=()=>{
+  const s=document.createElement('select');
+  [['actuelle','Actuelle'],['elegante','Élégante'],['manuscrite','Manuscrite']].forEach(([v,n])=>s.add(new Option(n,v,false,v===cfg.font)));
+  s.onchange=()=>{cfg.font=s.value;keep()};
+  const reset=document.createElement('button');reset.className='add';reset.textContent='Revenir aux couleurs de la charte';
+  reset.onclick=()=>{['card','wordc','txt','line','bg','relief'].forEach(k=>cfg[k]=DEF[k]);keep();build()};
+  $('panel').replaceChildren(row('Mon mot',input('word','text')),row('Prononciation',input('pron','text','Facultatif')),row('En-tête',input('label','text')),row('Ma phrase',input('phrase','text','Facultatif')),row('Police du mot',s),document.createElement('hr'),
+    row('Mot',input('wordc','color')),row('Texte',input('txt','color')),row('Petit trait',input('line','color')),row('Carte',input('card','color')),row('Fond',input('bg','color')),row('Effet en relief',input('relief','checkbox')),reset);
+};
+$('gear').onclick=()=>$('gear').setAttribute('aria-expanded',$('panel').classList.toggle('open'));
+build();paint();
+</script>
+<style id="soft-panel">
+:is(#opts,#panel){background:#F7F4EF;border:0!important;border-radius:22px;padding:16px 18px;max-width:440px;margin-left:auto;margin-right:auto;box-shadow:0 6px 20px #4c4c4c14;text-align:left}
+:is(#opts,#panel) *{outline-color:#D7A18F}
+:is(#opts,#panel) :is(input:not([type=color]):not([type=checkbox]),select){-webkit-appearance:none;appearance:none;border:0;border-radius:12px;background-color:#fff;color:#4C4C4C;padding:7px 12px;min-height:32px;box-shadow:0 1px 3px #4c4c4c14}
+:is(#opts,#panel) select{padding-right:30px!important;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23A6A29E' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center}
+:is(#opts,#panel) input[type=color]{-webkit-appearance:none;appearance:none;width:28px!important;height:28px!important;flex:none;padding:0;border:0;border-radius:50%;overflow:hidden;background:none;cursor:pointer;box-shadow:0 0 0 3px #fff,0 2px 6px #4c4c4c33;margin:0 3px}
+:is(#opts,#panel) input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+:is(#opts,#panel) input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+:is(#opts,#panel) input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+:is(#opts,#panel) input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:38px;height:22px;margin:0;border:0;border-radius:11px;background:#d9d4ce;cursor:pointer;transition:background .2s;vertical-align:middle}
+:is(#opts,#panel) input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+:is(#opts,#panel) input[type=checkbox]:checked{background:#C3D3C0}
+:is(#opts,#panel) input[type=checkbox]:checked::after{left:18px}
+:is(#opts,#panel) hr{border:0;height:1px;background:#E9DCD1;margin:14px 0}
+:is(#opts,#panel) label{min-height:38px}
+:is(#opts,#panel) .add,:is(#opts,#panel) button[id*=reset]{display:inline-block;text-decoration:none;background:#fff;border:0;border-radius:999px;padding:6px 14px;margin:6px 6px 0 0;font-size:12px;box-shadow:0 1px 3px #4c4c4c1f}
+</style>
+</body>
+</html>
